@@ -2021,3 +2021,25 @@ same history, so everything here is in-sample for the filter.
   (H2). The halves split and the blocked-set comparison are there to tell these apart.
 - Power: with an expected ~20–40 post-block entries, only an effect of roughly 0.5R or more can clear (b). A smaller real leak would
   read as FAIL. That is acceptable: a smaller leak isn't worth resetting the live count for.
+
+### Evidence (run Nov 8 2026; cache Oct 15 2024 → Oct 28 2026; 146 leg blocks, 95 in-session; 211 allowed signals)
+| +15 min (PRIMARY) | n | E[R] |
+|---|---|---|
+| Blocked set (in-session would-be entries) | 95 | −0.266 |
+| **Post-block entries (≤6h after a same-direction block)** | **33** | **−0.273** |
+| Other allowed entries | 81 | +0.291 |
+| Diff post-block − other | | **−0.563 [90% CI −1.068, −0.155]** |
+- Reported windows: 2h n=14, diff −0.31 [−0.90, +0.36]; 12h n=42, −0.77 [−1.16, −0.40]; in-session blocks only n=19, −0.22 [−1.02, +0.61]. +0 min: primary diff −0.58 [−1.08, −0.09].
+- **Portfolio (one position, 2h cooldown):** live n=70, sumR +7.55, E[R] +0.108, maxDD 6.4R; block-memory n=58, sumR **+7.55 (identical)**, E[R] +0.130, maxDD 6.0R.
+  Block memory removes 15 live trades (4 winners, 11 losers, −3R) but lets in 3 replacements 7–8h after the block, and all 3 lose (−3R). Diff 0.0 [90% CI −8, +7]; year 1 +2R, recent −2R. +0 min: also exactly 0.0.
+  The exact tie is genuine, not a bug: bracket R is quantised (−1 / +2 / gaps), and the removed and added trades were listed and checked.
+- Live cross-check (reported only): 4 of the 8 bracket trades were post-block (Jul 27 −1.00, Aug 4 +2.03, Sep 17 −1.01, Oct 28 −1.00, sum −1.0R); the other 4 sum +0.6R. The replay reproduces Jul 27, Aug 4 and Sep 17 with the same outcomes (Oct 28 is past the cache end).
+
+### Verdict: **FAIL** (a ✓ n=33, b ✓, c ✗, d ✗, e ✗ since the portfolio diff is exactly 0)
+- **The leak is real [MEDIUM-HIGH]:** post-block entries perform like the blocked set (−0.27 vs −0.27), far below other entries, and the CI excludes 0 at both fill delays. H1 holds as a *diagnosis*. H3 is rejected (33 cases, about 1.4 a month).
+- **Block memory doesn't fix it [MEDIUM]:** in the realistic portfolio the move that was blocked usually produces another losing entry once the 6h memory expires. It changes *which* losing trade you take, not *whether* you take one. Zero net R, and negative in the recent half.
+- Self-critique: the 12h window looks even stronger diagnostically, but it is reported-only and testing it now as a fix would be the snooping this pre-registration rules out. A different fix (measuring the leg from its true start, or a longer lookback) would be a new hypothesis, with this data already seen.
+
+### Next
+- No change. The 2.0×/6-candle leg filter stays as is, and Oct 28 stays a normal loss.
+- The diagnosis is worth keeping: about 30% of allowed in-session signals sit inside a just-blocked exhausted move and carry ≈ −0.27R. If this is ever revisited it must be a NEW pre-registration (e.g. a leg measured from the swing origin), judged on months after Oct 28 2026, not on this cache.
