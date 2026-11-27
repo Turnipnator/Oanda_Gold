@@ -2110,3 +2110,23 @@ same history, so everything here is in-sample for the filter.
 - Caveats: M5 mid, flat 0.30 spread; one TRAIN/TEST split; "optimum" tested as a fixed R multiple only (trailing exits were rejected separately).
 
 **Next.** Nothing to deploy. Short-side floor removal is closed for both the entry (Part 24) and the exit (Part 25).
+
+## Part 26 — Daily trend-following on gold over the full history (Nov 27 2026). Script: `research_daily_trend.mjs`. PRE-REGISTERED (written before any daily data was pulled).
+
+**Question.** The H1 pullback bot takes $40 slices and has a small, unproven edge. Would a slow daily trend rule, which holds for weeks to months, have made money on gold across ~20 years, after costs and financing, and would it have added anything beyond simply owning gold?
+
+**Sub-questions.** (1) Is any standard daily trend rule profitable net of costs in both halves? (2) Does it beat volatility-matched buy-and-hold, or is it just gold's upward drift ([[up-down-asymmetry-is-drift]])? (3) Does the short side earn anything by itself? (4) What do the drawdowns, flat spells and trade counts look like, so the user knows what living with it means?
+
+**Hypotheses.** (H1) Daily trend-following has a real edge on gold: positive net Sharpe in both halves and better than vol-matched buy-and-hold. (H2) It is positive only because gold rose: long/flat ≈ buy-and-hold with fewer days in the market, shorts ≈ 0 or negative. (H3) No edge after spread and CFD financing.
+
+**Frozen method.**
+- Data: Oanda `XAU_USD` daily mid candles (default 17:00 New York alignment) from the earliest available date to Nov 27 2026.
+- Rules (6): TSMOM-120 and TSMOM-250 (sign of the 120/250-day return); SMA 50/200 and SMA 20/100 crossover; price vs 200-day SMA; Donchian 100/50 (enter on a 100-day high/low, exit on the opposite 50-day extreme). Each run long/short and long/flat = **12 configs, no others**.
+- Execution: signal on the daily close, traded at the next day's open.
+- Sizing: volatility-targeted to 10% annualised. Weight = min(2.0, 0.10 ÷ (20-day realised vol × √252)), from data up to the signal day; resized on a signal change or when the target differs from the held weight by more than 20%.
+- Costs: 0.025% of traded notional per side (≈ $0.9 per oz at today's price, deliberately above the live ~$0.30 spread to cover older, wider spreads). Financing on notional every day held: long pays (Fed funds + 2.5%)/yr, short pays (2.5% − Fed funds)/yr (a credit when rates exceed 2.5%). Fed funds is a hand-entered annual average table (2026 assumed 3.75%). ⚠️ This approximates Oanda's actual financing; gross-of-financing results are reported alongside so the sensitivity is visible.
+- Benchmark: always-long gold with the same vol targeting, costs and financing. Also plain 1× buy-and-hold, unfinanced, for reference.
+- TRAIN = start of data to Dec 31 2015. TEST = Jan 1 2016 to Nov 27 2026. Metric: annualised Sharpe of net daily returns (financing is already charged, so no further risk-free deduction).
+- **Pass bar:** take the config with the best TRAIN net Sharpe. It passes only if (a) TRAIN net Sharpe > 0, (b) TEST net Sharpe > 0 with a month-block bootstrap 90% CI on the mean daily return that excludes zero, and (c) TEST net Sharpe is higher than the vol-targeted buy-and-hold benchmark's. All 12 TEST results are reported for information; the best-in-TEST cannot pass anything.
+- Also reported, not judged: CAGR, max drawdown, longest time under water, trades per year, average hold, % of days in the market, short-leg and long-leg contribution, calendar-year returns, the last 24 months, and the rule's position today.
+- What would disprove H1: TRAIN-best fails (b) or (c). What would disprove H2: the short leg is positive in both halves, or the rule beats the benchmark in both halves.
