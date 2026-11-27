@@ -72,6 +72,14 @@ ssh -i ~/.ssh/id_ed25519_vps root@109.199.105.63 "docker ps --format '{{.Names}}
   is ~10 error lines, not ~100. **Oanda's Friday-night maintenance** (`System under maintenance` 503
   from ~21:45 UTC for ~100 min after the Friday close) is the usual cause - benign when flat, scans
   keep running because only the account endpoints are down, and the watchdog is untouched.
+- **Scan and balance-sync failures (since Nov 27 2026).** A single failed 15-min scan logs
+  `Market scan failed (1/2, transient - retrying next scan)` at `warn` with no Telegram ping, and its
+  companion `Failed to get candles` is `warn` too. Two in a row escalate to the error-level
+  `Error scanning market (N consecutive scans)` + Telegram, repeated every 4th failed scan (hourly);
+  recovery logs `Market scan recovered after N failed scans`. Balance sync follows the same rule:
+  `Failed to sync balance (N consecutive)` is `warn` at 1 and `error` from 2; `Failed to get account
+  summary` / `Failed to get balance` are always `warn`. So an error-level scan line now means at least
+  30 minutes without a scan - check whether it was in session.
 - **Logs rotate** (`gold_bot.log` → `gold_bot1..4.log`, ~11 MB each). Greps target the current
   `gold_bot.log`; widen to the rotations only when chasing something older than the live file.
 

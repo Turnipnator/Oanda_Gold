@@ -6,6 +6,7 @@ import Config from './config.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { failureLevel } from './failure_escalation.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -239,9 +240,15 @@ class RiskManager {
       this.realisedBalance = balance.balance;
       this.updateDrawdown(balance.balance);
       await this.refreshHomeConversion();
+      this.balanceSyncFailures = 0;
       return this.currentBalance;
     } catch (error) {
-      this.logger.error(`Failed to sync balance: ${error.message}`);
+      // Runs every scan. A one-off Oanda 401/503 clears on the next scan and the last known
+      // balance and FX factor still apply, so warn; consecutive failures are error-level.
+      this.balanceSyncFailures = (this.balanceSyncFailures || 0) + 1;
+      const n = this.balanceSyncFailures;
+      const level = failureLevel(n, 2, 4);
+      this.logger[level](`Failed to sync balance (${n} consecutive): ${error.message}`);
       return this.currentBalance;
     }
   }

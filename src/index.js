@@ -19,6 +19,7 @@ import StrategyTracker from './strategy_tracker.js';
 import { formatConfidence } from './format.js';
 import { assessFreshness } from './freshness.js';
 import SignalLedger from './signal_ledger.js';
+import { failureLevel } from './failure_escalation.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,11 +38,17 @@ const MONITOR_FAILURE_ESCALATE_AFTER = 3;
 // Friday-night maintenance window returns 503 for ~100 minutes, which used to write ~100 error
 // lines for one event; the cycles in between still log at warn so the live log shows continuity.
 const MONITOR_FAILURE_ERROR_EVERY = 10;
+// Same idea for the 15-min market scan: one failed scan is a transient Oanda error and the next
+// scan retries, so it logs at warn with no Telegram ping. Two in a row (30 min without a scan) is
+// error + Telegram, repeated every 4th failed scan (hourly) while the outage lasts.
+const SCAN_FAILURE_ESCALATE_AFTER = 2;
+const SCAN_FAILURE_ERROR_EVERY = 4;
 
 class GoldTradingBot {
   constructor() {
     this.isRunning = false;
     this.monitorConsecutiveFailures = 0; // consecutive monitorPositions() cycles that threw
+    this.scanConsecutiveFailures = 0;    // consecutive scanMarket() runs that threw
     this.startTime = null;
     this.logger = logger;
 
@@ -628,6 +635,7 @@ class GoldTradingBot {
    * Scan market for trade setups
    */
   async scanMarket() {
+    let scanFailed = false;
     try {
       logger.info('🔍 Scanning market for setups...');
 
@@ -839,13 +847,29 @@ class GoldTradingBot {
       }
 
     } catch (error) {
-      logger.error(`Error scanning market: ${error.message}`);
-      if (this.telegramBot) {
-        try {
-          await this.telegramBot.notifyError(`Market scan error: ${error.message}`);
-        } catch (telegramError) {
-          logger.warn(`Failed to send Telegram notification: ${telegramError.message}`);
+      scanFailed = true;
+      this.scanConsecutiveFailures++;
+      const n = this.scanConsecutiveFailures;
+      if (failureLevel(n, SCAN_FAILURE_ESCALATE_AFTER, SCAN_FAILURE_ERROR_EVERY) === 'error') {
+        logger.error(`Error scanning market (${n} consecutive scans): ${error.message}`);
+        if (this.telegramBot) {
+          try {
+            await this.telegramBot.notifyError(`Market scan error (${n} consecutive scans): ${error.message}`);
+          } catch (telegramError) {
+            logger.warn(`Failed to send Telegram notification: ${telegramError.message}`);
+          }
         }
+      } else if (n < SCAN_FAILURE_ESCALATE_AFTER) {
+        logger.warn(`Market scan failed (${n}/${SCAN_FAILURE_ESCALATE_AFTER}, transient - retrying next scan): ${error.message}`);
+      } else {
+        logger.warn(`Market scan still failing (${n} consecutive scans): ${error.message}`);
+      }
+    } finally {
+      if (!scanFailed) {
+        if (this.scanConsecutiveFailures >= SCAN_FAILURE_ESCALATE_AFTER) {
+          logger.info(`Market scan recovered after ${this.scanConsecutiveFailures} failed scans`);
+        }
+        this.scanConsecutiveFailures = 0;
       }
     }
   }

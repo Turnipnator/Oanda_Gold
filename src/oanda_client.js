@@ -79,7 +79,8 @@ class OandaClient {
       const data = await this.makeRequest('GET', `/v3/accounts/${this.accountId}/summary`);
       return data.account;
     } catch (error) {
-      this.logger.error(`Failed to get account summary: ${error.message}`);
+      // Rethrown - the caller decides severity (see getOpenTrades).
+      this.logger.warn(`Failed to get account summary: ${error.message}`);
       throw error;
     }
   }
@@ -100,7 +101,7 @@ class OandaClient {
         currency: account.currency
       };
     } catch (error) {
-      this.logger.error(`Failed to get balance: ${error.message}`);
+      this.logger.warn(`Failed to get balance: ${error.message}`);
       throw error;
     }
   }
@@ -183,7 +184,8 @@ class OandaClient {
         complete: candle.complete
       }));
     } catch (error) {
-      this.logger.error(`Failed to get candles: ${error.message}`);
+      // Rethrown - scanMarket() escalates to error after consecutive failed scans.
+      this.logger.warn(`Failed to get candles: ${error.message}`);
       throw error;
     }
   }
