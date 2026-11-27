@@ -104,6 +104,7 @@ services:
 
       # Config regime tag - stamped onto tracker trades (log-only, bump on config deploys)
       - CONFIG_REGIME=${CONFIG_REGIME:-unversioned}
+      - SHADOW_CANDIDATE_ENABLED=${SHADOW_CANDIDATE_ENABLED:-true}
 
       # Max Slippage Protection - worst acceptable fill distance from the LIVE market price
       - MAX_SLIPPAGE_PIPS=${MAX_SLIPPAGE_PIPS:-200}

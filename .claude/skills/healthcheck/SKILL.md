@@ -80,6 +80,14 @@ ssh -i ~/.ssh/id_ed25519_vps root@109.199.105.63 "docker ps --format '{{.Names}}
   `Failed to sync balance (N consecutive)` is `warn` at 1 and `error` from 2; `Failed to get account
   summary` / `Failed to get balance` are always `warn`. So an error-level scan line now means at least
   30 minutes without a scan - check whether it was in session.
+- **Shadow candidate (since Nov 27 2026).** `👻 SHADOW OPEN` / `👻 SHADOW CLOSE` lines and Telegram
+  messages are a HYPOTHETICAL forward test of the frozen research Part 27 rule (`src/shadow_candidate.js`).
+  No order is placed and it is unrelated to the live EMA Trend trades, the tracker, the bracket-era count
+  and reconcile. Expect roughly 25 a month. Report its tally each check
+  (`docker exec gold-trading-bot cat /app/data/shadow_candidate_trades.jsonl`, or `/shadow` on Telegram) but
+  draw NO verdict before 50 trades, and never tune its thresholds. `Shadow candidate error (ignored...)`
+  is a warn and does not affect trading; repeated every scan it means the shadow is broken, not the bot.
+  Off switch: `SHADOW_CANDIDATE_ENABLED=false` in the VPS `.env`, then `docker compose up -d`.
 - **Logs rotate** (`gold_bot.log` → `gold_bot1..4.log`, ~11 MB each). Greps target the current
   `gold_bot.log`; widen to the rotations only when chasing something older than the live file.
 

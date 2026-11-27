@@ -59,6 +59,8 @@ class Config {
   // Bump this string in .env whenever a behaviour-changing config deploy happens
   // (e.g. 'bracket-jul10'). Log-only: never read by trading logic.
   static CONFIG_REGIME = process.env.CONFIG_REGIME || 'unversioned';
+  // Hypothetical forward-test shadow of the Part 27 candidate rule (logs + Telegram, no orders).
+  static SHADOW_CANDIDATE_ENABLED = process.env.SHADOW_CANDIDATE_ENABLED !== 'false';
 
   // Triple Confirmation Strategy Parameters
   static EMA_FAST = parseInt(process.env.EMA_FAST || '20');

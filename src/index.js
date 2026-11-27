@@ -20,6 +20,7 @@ import { formatConfidence } from './format.js';
 import { assessFreshness } from './freshness.js';
 import SignalLedger from './signal_ledger.js';
 import { failureLevel } from './failure_escalation.js';
+import ShadowCandidate from './shadow_candidate.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -84,6 +85,19 @@ class GoldTradingBot {
     logger.info(`📝 HYPOTHETICAL: ${otherStrategies.join(', ')}`);
 
     this.riskManager = new RiskManager(logger, this.client);
+
+    // Forward-test shadow of the Part 27 candidate rule. Hypothetical only: it never places an
+    // order and its errors never reach the trading path.
+    this.shadow = null;
+    if (Config.SHADOW_CANDIDATE_ENABLED) {
+      try {
+        this.shadow = new ShadowCandidate(this.client, logger, DATA_DIR, async (text) => {
+          if (this.telegramBot) await this.telegramBot.sendNotification(text);
+        }, Config.TRADING_SYMBOL);
+      } catch (e) {
+        logger.warn(`Shadow candidate disabled (failed to start): ${e.message}`);
+      }
+    }
 
     // Telegram bot (optional)
     this.telegramBot = null;
@@ -636,6 +650,7 @@ class GoldTradingBot {
    */
   async scanMarket() {
     let scanFailed = false;
+    let shadowCandles = null;
     try {
       logger.info('🔍 Scanning market for setups...');
 
@@ -662,6 +677,7 @@ class GoldTradingBot {
         logger.warn('Insufficient candle data');
         return;
       }
+      shadowCandles = candles; // the shadow runs after the live logic, in the finally block
 
       // Fetch MTF candles for breakout entry timing (if enabled)
       let h1Candles = null;
@@ -870,6 +886,10 @@ class GoldTradingBot {
           logger.info(`Market scan recovered after ${this.scanConsecutiveFailures} failed scans`);
         }
         this.scanConsecutiveFailures = 0;
+      }
+      // Hypothetical shadow rule: after the live path, and onScan() never throws.
+      if (this.shadow && shadowCandles && Config.TIMEFRAME === 'H1') {
+        await this.shadow.onScan(shadowCandles);
       }
     }
   }

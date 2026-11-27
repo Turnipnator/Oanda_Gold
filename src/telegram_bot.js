@@ -56,6 +56,7 @@ class GoldTelegramBot {
       this.bot.onText(/\/profit/, (msg) => this.handlePnL(msg)); // Alias
       this.bot.onText(/\/balance/, (msg) => this.handleBalance(msg));
       this.bot.onText(/\/compare/, (msg) => this.handleCompare(msg));
+      this.bot.onText(/\/shadow/, (msg) => this.handleShadow(msg));
       this.bot.onText(/\/stop/, (msg) => this.handleStop(msg));
       this.bot.onText(/\/resume/, (msg) => this.handleResume(msg));
       this.bot.onText(/\/emergency/, (msg) => this.handleEmergency(msg));
@@ -496,6 +497,24 @@ class GoldTelegramBot {
   }
 
   /**
+   * Handle /shadow command - tally of the hypothetical Part 27 candidate
+   */
+  async handleShadow(msg) {
+    if (!this.isAuthorized(msg.from.id)) return;
+    try {
+      if (!this.tradingBot || !this.tradingBot.shadow) {
+        await this.bot.sendMessage(msg.chat.id, '👻 Shadow candidate is not enabled');
+        return;
+      }
+      await this.bot.sendMessage(msg.chat.id, this.tradingBot.shadow.report(), { parse_mode: 'Markdown' });
+      this.commandsExecuted++;
+    } catch (error) {
+      this.logger.error(`Error in /shadow command: ${error.message}`);
+      await this.bot.sendMessage(msg.chat.id, '❌ Error generating shadow report');
+    }
+  }
+
+  /**
    * Handle /help command
    */
   async handleHelp(msg) {
@@ -508,7 +527,8 @@ class GoldTelegramBot {
       '/positions - View open positions\n' +
       '/pnl - P&L reports (daily/all-time)\n' +
       '/balance - Account balance\n' +
-      '/compare - Compare strategies 📊\n\n' +
+      '/compare - Compare strategies 📊\n' +
+      '/shadow - Hypothetical candidate rule tally 👻\n\n' +
       '*Control:*\n' +
       '/stop - Stop trading (keep positions)\n' +
       '/resume - Resume trading\n' +
