@@ -2130,3 +2130,32 @@ same history, so everything here is in-sample for the filter.
 - **Pass bar:** take the config with the best TRAIN net Sharpe. It passes only if (a) TRAIN net Sharpe > 0, (b) TEST net Sharpe > 0 with a month-block bootstrap 90% CI on the mean daily return that excludes zero, and (c) TEST net Sharpe is higher than the vol-targeted buy-and-hold benchmark's. All 12 TEST results are reported for information; the best-in-TEST cannot pass anything.
 - Also reported, not judged: CAGR, max drawdown, longest time under water, trades per year, average hold, % of days in the market, short-leg and long-leg contribution, calendar-year returns, the last 24 months, and the rule's position today.
 - What would disprove H1: TRAIN-best fails (b) or (c). What would disprove H2: the short leg is positive in both halves, or the rule beats the benchmark in both halves.
+
+**Data.** 5,721 daily candles, Mar 19 2006 – Nov 25 2026 (gold $555 → $3,566). After the 260-day warm-up: TRAIN Feb 2007 – Dec 2015 (10.4y), TEST Jan 2016 – Nov 2026 (11.2y).
+
+**Evidence (net of costs and financing; vol-targeted to 10%/yr):**
+| Config | TRAIN Sharpe | TEST Sharpe | Full Sharpe | Full CAGR | Full maxDD | Longest under water |
+|---|---|---|---|---|---|---|
+| TSMOM-120 long/short (TRAIN-best) | 0.45 | 0.46 | 0.45 | 4.6% | 25.8% | 4.7y |
+| TSMOM-120 long/flat | 0.44 | 0.65 | 0.55 | 4.8% | 26.0% | 9.6y |
+| Price vs SMA200 long/flat | 0.41 | 0.58 | 0.50 | 4.3% | 29.7% | 9.6y |
+| SMA 50/200 long/flat | 0.43 | 0.45 | 0.44 | 3.7% | 36.3% | 14.8y |
+| Always long, same sizing (benchmark) | 0.16 | 0.55 | 0.36 | 3.5% | 49.7% | 14.9y |
+| Gold 1×, unfinanced (reference) | 0.34 | 0.75 | 0.54 | 8.0% | 44.7% | 9.6y |
+- All 12 configs are positive net in both halves (TRAIN 0.08–0.45, TEST 0.07–0.65). Long/flat beats long/short in 5 of 6 rules in TEST.
+- **Pass bar, TSMOM-120 long/short:** (a) TRAIN 0.45 > 0 ✅. (b) TEST Sharpe 0.46, but the 90% CI on mean annual return is [−0.3%, +10.7%] ❌ (touches zero). (c) TEST Sharpe 0.46 vs benchmark 0.55 ❌; rule minus benchmark 90% CI [−6.7%, +4.9%]. **FAIL (narrowly on b, clearly on c).**
+- Where it earned its keep: years gold fell. 2013: rule +22.7%, benchmark −26.4%. 2026 YTD: +6.3% vs −10.2%. Where it cost: choppy years (2012 −21.4%, 2017 −9.9%, 2021 −15.8%).
+- Legs (approximate split): long leg +3.9%/yr TRAIN, +6.2%/yr TEST. Short leg +1.2%/yr TRAIN, −1.0%/yr TEST, so ≈0 over 20 years.
+- Financing takes about a third of the Sharpe (full period 0.67 gross of financing → 0.45 net). A CFD is an expensive way to hold a slow position.
+- Shape: 168 trades (7.8/yr), 42% winners, median hold 4 days, average 32. Most trades are small whipsaw losses; a handful of long holds make the money.
+- Last 24 months (the user's "strength to a sell-off"): rule +48.6% with a 13.9% max drawdown; gold 1× +34.6% with a 34.7% drawdown. One long from Nov 16 2023 at $1,981 to Jun 8 2026 at $4,260 (658 trading days), then short from $4,327, still open at $3,566 on Nov 25.
+
+**Findings.**
+- H3 REJECTED [HIGH]: there is a positive return after costs and financing in both decades, across all 12 standard rules. This is not a tuned result.
+- H1 NOT PROVEN [MEDIUM]: the pre-registered bar fails. The TEST decade alone cannot exclude zero, and the rule does not beat vol-matched long gold in a decade when gold mostly rose.
+- H2 PARTLY SUPPORTED [MEDIUM]: most of the return is the long side of a rising market, and the short leg nets ≈0. What the rule adds is drawdown control (max drawdown 26% vs 50% for always-long over the full period), not extra return.
+- For information, not pre-registered: full-period Sharpe 0.45 over 19.8 years is a t-statistic of about 2.0.
+- Caveats: financing is an approximation from annual Fed funds averages (2026 assumed); one instrument; the TEST decade includes the largest gold rally on record; daily mid data with a flat cost.
+
+**Summary.** Most supported: slow trend-following on gold has a modest, persistent positive return (about 4–5%/yr at 10% volatility, 26% worst drawdown, multi-year flat spells) that mostly repackages owning gold with protection in declines. Ruled out: "no edge after costs". Not ruled out: that it is no better than simply holding gold. Open: Oanda's real financing rates; whether a cheaper vehicle (gold ETF or futures) keeps the gross 0.67 Sharpe; a multi-market version, which is where the published evidence for trend-following is strongest.
+**Next.** Not deployable as a pass. If pursued: (1) pull Oanda's actual XAU financing history and rerun; (2) pre-register a long/flat version judged on drawdown, since that is where the benefit showed; (3) consider it as a paper shadow alongside the H1 bot. No change to the live bot.
