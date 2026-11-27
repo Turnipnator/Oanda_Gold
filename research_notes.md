@@ -2043,3 +2043,70 @@ same history, so everything here is in-sample for the filter.
 ### Next
 - No change. The 2.0×/6-candle leg filter stays as is, and Oct 28 stays a normal loss.
 - The diagnosis is worth keeping: about 30% of allowed in-session signals sit inside a just-blocked exhausted move and carry ≈ −0.27R. If this is ever revisited it must be a NEW pre-registration (e.g. a leg measured from the swing origin), judged on months after Oct 28 2026, not on this cache.
+
+## Part 24 — Gold fell again in November: would shorts have won? (Nov 27 2026). Script: `research_shorts_decline.mjs` (frozen from Part 21, no edits). NOT pre-registered (diagnostic, asked in a healthcheck).
+
+**Question.** Gold fell ~$4,050 → $3,427 low (Oct 28 – late Nov), now $3,679. The bot took no trade. Would shorts have won, and does that change the Part 21 conclusion?
+
+**Hypotheses.** (H1) Shorts were blocked by the RSI 45 floor again and would have won this time. (H2) November is one more decline, and over the full sample the same loosened rule still has no edge (drift, as in Part 21). (H3) The floor is costing a real, repeatable short edge.
+
+**Method.** Same script and settings as Part 21, run with the container's values (`ALLOW_SHORT=true EMA_TREND_ADX_MIN=20 EMA_TREND_MAX_SL=2000`; ⚠️ local config.js defaults are ADX 25 / $40 cap and give different numbers). Oanda H1/H4/M5 mid, 0.30 spread, 08–22 UK, fill on time and +15 min, sequenced (one position, 2h cooldown). Then extended to 24 months (Dec 1 2024 – Nov 27 2026), split at Dec 1 2025.
+- Sanity check: the Sep 1–Nov 6 window reproduces Part 21 exactly (shorts no floor n=14/15, +0.06/−0.22; 4 live longs, 0 wins; RSI 35–45 slice 19 bars, −0.38).
+
+**Evidence (sequenced; sumR and E[R] at fill +0 / +15 min):**
+| Window | Live rules, shorts | Shorts, no RSI floor (leg on) | Shorts, no floor + no leg filter |
+|---|---|---|---|
+| Nov 6–27 2026 (new data) | **0** | n=7, +4.9R / +7.9R (E +0.70 / +1.13) | n=16/17, +10.8R / +9.8R |
+| Jun 1–Nov 27 2026 | **0** | n=44/42, +0.3R / +2.4R (E +0.01 / +0.06) | n=92/87, +17.6R / +16.7R (E +0.19) |
+| Dec 2024–Nov 2025 (half 1) | raw n=16 | n=48/45, −10.6R / −16.6R (E −0.22 / −0.37) | n=87/82, −28.8R / −15.2R |
+| Dec 2025–Nov 2026 (half 2) | raw n=9 | n=76/74, +0.9R / −6.1R (E +0.01 / −0.08) | n=165/160, +21.5R / +20.6R |
+| 24 months | raw n=25, E +0.42 / +0.18 | n=124/119, −9.8R / −22.7R (E −0.08 / −0.19) | n=252/242, −7.2R / +5.4R (E ≈ 0) |
+- Whole book, 24 months, sequenced: live rules n=64/65, E[R] +0.29 / +0.09. Live + shorts with the floor removed: n=169/165, E[R] +0.01 / −0.11. Removing the floor adds ~100 trades and wipes out the edge.
+
+**Findings.**
+- H1 CONFIRMED [HIGH for the facts, n=7]: zero shorts qualified under live rules; with the floor removed, shorts made about +5R to +8R in three weeks. Yes, shorting won in November.
+- H2 SUPPORTED [MEDIUM-HIGH]: the same loosened rule is ≈0 since Jun 1 (November's gain is cancelled by the Jul–Aug rally and the Sep–Oct chop), negative in half 1, ≈0 in half 2, negative over 24 months. It fails walk-forward.
+- H3 REJECTED [MEDIUM-HIGH]: no repeatable short edge below RSI 45. The shorts the live band does allow (RSI ≥45) are the profitable ones (raw E +0.42 / +0.18, n=25), though none has qualified since Jun 2026.
+- Chasing shorts with no leg filter: +21R in half 2, −29R/−15R in half 1. Sign follows the regime (2026 had three declines), i.e. drift, as in [[up-down-asymmetry-is-drift]].
+- Caveats: M5 mid with a flat spread, not S5 bid/ask. November is n=7. This is a post-hoc look after a decline, the worst kind of selection.
+
+**Next.** Nothing to deploy. Keep `EMA_TREND_RSI_SELL_MIN=45` and the leg filter. Open question unchanged from Part 21: a regime-conditional short rule (e.g. only when a slow trend measure is down) would need pre-registering and the 24-month walk-forward; a plain floor removal is now tested over 24 months and fails.
+
+## Part 25 — Do floor-removed shorts work with a different take profit? (Nov 27 2026). Script: `research_shorts_tp_sweep.mjs`. PRE-REGISTERED (written before the sweep was run).
+
+**Question.** Part 24 found shorts below the RSI 45 floor lose over 24 months at the fixed 2R target. Is that the target's fault? Would an "optimum" take profit make them pay?
+
+**Hypotheses.** (H1) Declines are fast and short, so a nearer target (1–1.5R) turns the blocked shorts positive. (H2) Declines run, so a farther target (3–5R) or no target does. (H3) No target rescues them: the entries have no edge, and the best TP in one year is noise that does not carry to the next.
+
+**Frozen method.** Same signals, data and costs as Part 24 (real `EmaTrendStrategy`, container settings, Oanda H1/H4/M5 mid Dec 1 2024 – Nov 27 2026, 0.30 spread, 08–22 UK, $20-capped ATR×1.5 stop, stop checked before target inside a bar, 120h time exit, sequenced one position + 2h cooldown).
+- TP grid (R multiples): 0.5, 1, 1.5, 2, 3, 4, 5, and none (time exit only). Eight configs, no others.
+- Primary set: shorts with the RSI floor removed, leg filter on (the Part 24 rule). Secondary, reported but not judged: the blocked slice only (RSI <45), live-band shorts (RSI ≥45), and no leg filter.
+- TRAIN = Dec 1 2024 – Nov 30 2025. TEST = Dec 1 2025 – Nov 27 2026. Primary metric: sequenced E[R] at the +15 min fill.
+- **Pass bar:** pick the TP with the best TRAIN E[R]. It passes only if (a) TRAIN E[R] > 0, (b) TEST E[R] > 0 at both fills, and (c) the month-block bootstrap 90% CI of TEST E[R] excludes zero. Also report the whole book (live longs at 2R + these shorts at the chosen TP) against live rules alone; adding the shorts must not lower E[R] in TEST.
+- The best TP *in TEST* is reported for information only and cannot pass anything (it is chosen with hindsight, best of 8).
+
+**Evidence (primary set: shorts, no RSI floor, leg on; sequenced E[R], fill +0 / +15 min):**
+| TP | TRAIN (Dec 2024–Nov 2025) | TEST (Dec 2025–Nov 2026) |
+|---|---|---|
+| 0.5R | −0.05 / −0.06 (n≈59) | −0.12 / −0.08 (n=90) |
+| 1R | −0.20 / −0.20 | −0.05 / −0.07 |
+| 1.5R | −0.24 / −0.22 | −0.05 / −0.14 |
+| 2R (live) | −0.22 / −0.37 | +0.01 / −0.08 |
+| 3R | −0.32 / −0.24 | +0.24 / +0.13 (n=70) |
+| 4R | −0.46 / −0.44 | +0.22 / +0.03 |
+| 5R | −0.50 / −0.48 | −0.11 / −0.19 |
+| none (120h exit) | −0.57 / −0.60 (n=38) | +0.03 / −0.04 |
+- **Pass bar:** TRAIN-optimal TP is 0.5R with TRAIN E[R] −0.064, so (a) fails: every one of the 8 targets is negative in TRAIN. In TEST 0.5R is −0.12 / −0.08 (90% CI [−0.26, +0.01] / [−0.23, +0.05]), so (b) and (c) fail too. **FAIL.**
+- Hindsight only: the TEST-best is 3R (+0.24 / +0.13), but its 90% CI is [−0.15, +0.61] / [−0.25, +0.51], it is the best of 8, and the same 3R is −0.32 / −0.24 in TRAIN. The neighbours do not agree (5R is negative in TEST).
+- Whole book in TEST at +15 min: live rules alone E[R] +0.17 (n=33). Adding these shorts gives −0.05 at 0.5R, −0.05 at 2R, +0.11 at 3R (n=95). No target beats leaving them out. In TRAIN every target makes the book worse.
+- Secondary sets tell the same story: the blocked slice (RSI <45) is negative at every TP in TRAIN; with no leg filter every TP is negative in TRAIN and mildly positive in TEST (regime, as in Part 24).
+- Not judged, n too small: live-band shorts (RSI ≥45) are n=8 in TEST and n≈11 in TRAIN. In TEST they improve with every wider target (+0.49 at 2R to +1.68 at 5R at +15 min); in TRAIN they are flat to negative at every target. Eight trades in a year with three declines. [LOW]
+
+**Findings.**
+- H3 SUPPORTED [MEDIUM-HIGH]: no take profit rescues the floor-removed shorts. The problem is the entries, not the exit.
+- H1 REJECTED [HIGH]: nearer targets lose in both years.
+- H2 REJECTED as an edge [MEDIUM]: farther targets (3–4R) pay only in the year that contained three declines and lose more than 2R does in the other year. That is the regime again, not the target.
+- Consistent with the earlier paired TP sweep on the whole book (nothing above 2R distinguishable, everything below worse) and with [[exit-config-not-the-lever]].
+- Caveats: M5 mid, flat 0.30 spread; one TRAIN/TEST split; "optimum" tested as a fixed R multiple only (trailing exits were rejected separately).
+
+**Next.** Nothing to deploy. Short-side floor removal is closed for both the entry (Part 24) and the exit (Part 25).
