@@ -2177,3 +2177,36 @@ same history, so everything here is in-sample for the filter.
 - **Pass bar:** pooled out-of-sample sequenced E[R] > 0 at both fills with n ≥ 30; trade-level bootstrap 90% CI at +15 min excludes zero; positive in at least 2 of the 3 test blocks; and it beats both comparators over Jun 1 – Nov 27: the live rules (Part 24: n=12, E[R] +0.235) and a naive "trade every bar in the direction of 120-day momentum" book.
 - The rule fitted on all 12 months is reported at the end as the forward-test candidate. Its own 12-month numbers are in-sample and prove nothing.
 - Known weakness, stated up front: 6 months of out-of-sample trades is small, one year holds few independent moves, and the search tries a few hundred conditions. The walk-forward is the only protection against that.
+
+**Data.** 3,575 in-session H1 bars, Dec 1 2025 – Nov 27 2026, each tried long and short (7,150 candidates).
+
+**Descriptive, in-sample (2R bracket, +15 min fill, per-bar E[R]).**
+- Base rates: buying every bar −0.08R (31% wins); shorting every bar +0.06R (36% wins). The year was net down from $4,222, with one huge rally inside it.
+- Winning longs: price in the top fifth of its 20-day range (+0.19R vs −0.07 to −0.28 elsewhere), more than 1.2 daily ATRs above the 20-day average (+0.18R), ADX above 28 (≈ +0.03R vs −0.22 at the bottom). In words: buying strength near the highs worked, buying dips did not.
+- Winning shorts: bearish EMA alignment (+0.13R vs −0.03 against), price well below EMA21 (+0.19R), RSI below about 39 (+0.21R), low ADX (+0.19R in the lowest fifth), and NOT in the top fifth of the 20-day range (−0.18R there). In words: selling weakness worked, shorting near the highs did not.
+- Candle shape, pullback depth and the 6-bar move carried almost nothing (gaps 0.03–0.19R).
+
+**Walk-forward inside the year (rule built automatically on the earlier months, judged on the unseen block):**
+| Train to | Test block | Rules chosen (long / short) | TEST E[R] +0 / +15 | n |
+|---|---|---|---|---|
+| May 31 | Jun–Jul | late-day + bullish EMA spread + H4 up, TP 1.5R / upper range + stretched below EMA21, TP 2R | +0.15 / +0.05 | 43 / 41 |
+| Jul 31 | Aug–Sep | H4 up + late-day + RSI ≥62, TP 1.5R / shallow pullback + before 19h, TP 1.5R | −0.23 / −0.05 | 80 / 83 |
+| Sep 30 | Oct–Nov | top of 20-day range + late-day + small candle, TP 2R / not far below 20-day avg + shallow pullback, TP 1.5R | +0.20 / +0.07 | 71 / 70 |
+| **Pooled** | **Jun 1 – Nov 27** | | **+0.009 / +0.012**, 90% CI [−0.14, +0.16] | 194 |
+- **Pass bar:** E[R] > 0 at both fills ✅ (barely), n ≥ 30 ✅, CI excludes zero ❌, 2 of 3 blocks positive ✅, beats comparators ❌ (live rules +0.235 on n=12; naive "short every bar" +0.00 / +0.12; naive "with 120-day momentum" −0.03 / +0.07). **FAIL.**
+- The rule changed in every block: no condition was chosen twice for shorts, and only "after 19:00 UK" repeated for longs. The built longs barely traded out of sample (7 trades in 6 months).
+- The same procedure fitted on all 12 months looks excellent in-sample: n=306, E[R] +0.17 (on time) / +0.34 (+15 min), +52R / +102R, positive in 11 of 12 months. Built honestly on earlier months and applied to later ones it makes +0.01R. That gap is the size of the hindsight effect.
+
+**Findings.**
+- H2 SUPPORTED [MEDIUM-HIGH]: conditions that marked winners in one part of the year did not mark them in the next. The selected rules are unstable and the out-of-sample result is zero.
+- H1 REJECTED on this evidence [MEDIUM]: 6 months and 194 trades is not much, but the estimate is centred on zero, not merely noisy around something positive.
+- H3 PARTLY SUPPORTED [LOW-MEDIUM]: the only tendency that reads the same in the descriptive pass and in Part 26 is direction-with-strength (buy near highs, sell weakness). As a naive H1 rule it is still ≈0 (−0.03 / +0.07).
+- Exit: on the final in-sample entries every exit from 1.5R upward is similar for shorts (+0.25 to +0.36); longs prefer a wide trail, on 32–45 trades. No exit stood out in the walk-forward (TRAIN picked 1.5R or 2R each time).
+- Self-critique: one year contains perhaps four or five independent swings; the search tried ~130 conditions per round; on-time and +15 min results differ by a factor of two in places, which is itself a sign of noise.
+
+**Forward-test candidate (FROZEN Nov 27 2026; scored only on fills from Nov 28 2026 onward).** Stop = H1 ATR(14)×1.5 clamped $2–$20, 08–22 UK, one position, 2h cooldown, 0.30 spread.
+- LONG: price in the top 20% of its 20-day high–low range (`pos20 ≥ 0.80`), fill hour 19:00–21:59 UK, signal candle body ≤ 0.13 ATR. Take profit 2R.
+- SHORT: EMA3 below EMA21 by at least 0.29 ATR, signal candle range ≥ 0.80 ATR, fill hour ≤ 19 UK. Take profit 1.5R.
+- It trades about 25 times a month, so 50+ forward trades by late January 2027. Pre-set reading: forward sequenced E[R] > 0 at both fills with a 90% CI excluding zero would be worth a proper look; anything else closes it. Expected, given the walk-forward: about zero.
+
+**Next.** Nothing to deploy. Score the frozen candidate on new data from late January 2027 using this script with a later START.
